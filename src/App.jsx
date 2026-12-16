@@ -1,26 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Papa from 'papaparse';
 import './App.css'
 import UserCard from './components/UserCard';
 import Modal from './components/Modal';
 import Pagination from './components/Pagination';
-import { Apple, Search } from 'lucide-react';
+import Dropdown from './components/Dropdown';
+import { Search } from 'lucide-react';
 import logo from './assets/logo.png'
-
-const getAgeFromDOB = (dobString) => {
-  const dob = new Date(dobString);
-  if (isNaN(dob)) return null;
-
-  const today = new Date();
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
-
-  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-    age--;
-  }
-
-  return age;
-};
+import { getAgeFromDOB } from './util/helpers';
+import { sortApplicants } from './util/sortApplicants';
 
 function App() {
   const [searchValue, setSearchValue] = useState('')
@@ -30,6 +18,7 @@ function App() {
   const [selectedUser, setSelectedUser] = useState()
   const [modalOpen, setModalOpen] = useState(false)
   const [page, setPage] = useState(1)
+  const [sortOrder, setSortOrder] = useState('newest')
   const [filters, setFilters] = useState({
     position: '',
     gender: '',
@@ -44,7 +33,8 @@ function App() {
 
   const numberOfPages = Math.ceil(filteredData.length / numberperpage)
 
-  const displayedData = filteredData?.slice(((page - 1) * numberperpage), (page * numberperpage))
+  const sortedData = useMemo(() => sortApplicants(filteredData, sortOrder), [filteredData, sortOrder])
+  const displayedData = sortedData.slice(((page - 1) * numberperpage), (page * numberperpage))
 
   const fetchData = async () => {
     const response = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQwLT2IUc8vWOrBFQmepClyimstsFQwT1oiCH8xTHbrSNi3-_4uKTYySEmbiPp6UW2-QD4HKtuvRTqq/pub?output=csv')
@@ -66,17 +56,6 @@ function App() {
     setPage(1)
     setSearchValue(value)
     filterData(filters, value)
-    // if (!value.trim()) {
-    //   setFilteredData(data)
-    //   return
-    // }
-
-    // const filtered = data.filter((person) => {
-    //   const name = (person.Surname + ' ' + person['Other Names']).toLowerCase()
-    //   return name.includes(value.toLowerCase())
-    // })
-
-    // setFilteredData(filtered)
   }
 
   const handleCardClick = (data) => {
@@ -142,18 +121,19 @@ function App() {
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target
-    let updated
-    // console.log(name, value)
-    setFilters((prev) => {
-      updated = { ...prev, [name]: value };
-      // console.log("Updating filters to:", updated);
-      filterData(updated, searchValue)
-      return updated;
-    }
-    )
+    const updated = { ...filters, [name]: value };
+    setPage(1)
+    setFilters(updated)
+    filterData(updated, searchValue)
+  }
+
+  const handleSortChange = (e) => {
+    setSortOrder(e.target.value)
+    setPage(1)
   }
 
   const clearFilters = () => {
+    setPage(1)
     setSearchValue('');
 
     setFilters({
@@ -162,9 +142,8 @@ function App() {
       ageRange: '',
       maritalStatus: '',
       highestQualification: '',
-      yearCompletedNYSC: '',
       postNYSCYears: '',
-      yearCompletedNYSC: ''
+      yearCompletedNYSC: '',
     });
 
     setFilteredData(originalData);
@@ -197,7 +176,7 @@ function App() {
           </div>
           <div className="filter-container">
             <div className="">
-              <select name="position" id="position" value={filters.position} onChange={handleFilterChange}>
+              <Dropdown label="Position" name="position" id="position" value={filters.position} onChange={handleFilterChange}>
                 <option value="">Any position</option>
                 <option value="Business Developer (NBC)">Business Developer (NBC)</option>
                 <option value="Canvasser (NBC)">Canvasser (NBC)</option>
@@ -222,72 +201,101 @@ function App() {
                 <option value="Business Development Executive (MCC)">Business Development Executive (MCC)</option>
                 <option value="Motorised Sales Representative">Motorised Sales Representative</option>
 
-              </select>
+              </Dropdown>
             </div>
 
             <div className="">
-              <select name="gender" id="gender" value={filters.gender} onChange={handleFilterChange}>
+              <Dropdown label="Gender" name="gender" id="gender" value={filters.gender} onChange={handleFilterChange}>
                 <option value="">Any gender</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
-              </select>
+              </Dropdown>
             </div>
 
             <div>
-              <select name="ageRange" value={filters.ageRange} onChange={handleFilterChange}>
+              <Dropdown label="Age" name="ageRange" value={filters.ageRange} onChange={handleFilterChange}>
                 <option value="">Any age</option>
                 <option value="18-24">18-24 years</option>
                 <option value="25-34">25-34 years</option>
                 <option value="35-44">35-44 years</option>
                 <option value="45-54">45-54 years</option>
                 <option value="55+">55+ years</option>
-              </select>
+              </Dropdown>
             </div>
 
 
 
 
             <div>
-              <select name="maritalStatus" value={filters.maritalStatus} onChange={handleFilterChange}>
+              <Dropdown label="Marital status" name="maritalStatus" value={filters.maritalStatus} onChange={handleFilterChange}>
                 <option value="">Any marital status</option>
                 {Array.from(new Set(originalData.map(item => item['Marital Status'])))
                   .filter(Boolean)
                   .map((status, index) => (
                     <option key={index} value={status}>{status}</option>
                   ))}
-              </select>
+              </Dropdown>
             </div>
 
             <div>
-              <select name="highestQualification" value={filters.highestQualification} onChange={handleFilterChange}>
-                <option value="">Any Qualification</option>
+              <Dropdown label="Qualification" name="highestQualification" value={filters.highestQualification} onChange={handleFilterChange}>
+                <option value="">Any qualification</option>
                 <option value="SSCE, First School Leaving Certificate">SSCE, First School Leaving Certificate</option>
                 <option value="Diploma, NCE, OND">Diploma, NCE, OND</option>
                 <option value="B.Edu, BSc. B.Tech, B.A., HND, LLB">B.Edu, BSc. B.Tech, B.A., HND, LLB</option>
                 <option value="PGD">PGD</option>
                 <option value="MSc., MBA, LLM">MSc., MBA, LLM</option>
                 <option value="PHD">PHD</option>
-              </select>
+              </Dropdown>
             </div>
 
             <div>
-              <select name="postNYSCYears" value={filters.postNYSCYears} onChange={handleFilterChange}>
-                <option value="">Post NYSC Years Experience</option>
+              <Dropdown label="Post NYSC experience" name="postNYSCYears" value={filters.postNYSCYears} onChange={handleFilterChange}>
+                <option value="">Any experience</option>
                 <option value="1 to 2 years">1 to 2 years</option>
                 <option value="3 to 5 years">3 to 5 years</option>
                 <option value="5 to 10 years">5 to 10 years</option>
                 <option value="10 to 15 years">10 to 15 years</option>
                 <option value="More than 15 years">More than 15 years</option>
                 <option value="More than 20 years">More than 20 years</option>
-              </select>
+              </Dropdown>
             </div>
 
-            <div >
-              <input className="search-input" type="number" placeholder="NYSC Completion year if applicable" value={filters.yearCompletedNYSC} onChange={handleFilterChange} name="yearCompletedNYSC" id="" />
+            <div className="filter-field">
+              <label htmlFor="year-completed-nysc">NYSC completion year</label>
+              <input className="year-input" type="number" placeholder="Any year" value={filters.yearCompletedNYSC} onChange={handleFilterChange} name="yearCompletedNYSC" id="year-completed-nysc" />
             </div>
 
-            <button onClick={clearFilters}>Clear filters</button>
+            <div>
+              <Dropdown
+                label="Application date"
+                value={filters.dateRange}
+                onChange={(e) =>
+                  setFilters({ ...filters, dateRange: e.target.value })
+                }
+              >
+                <option value="">All time</option>
+                <option value="7d">Last 7 days</option>
+                <option value="1m">Last 1 month</option>
+                <option value="3m">Last 3 months</option>
+                <option value="1y">Last 1 year</option>
+              </Dropdown>
+            </div>
+
+
           </div>
+        </div>
+
+        <div className="filter-actions">
+          <div className="sort-container">
+            <Dropdown inline label="Sort by" id="sort-order" name="sortOrder" value={sortOrder} onChange={handleSortChange}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name-asc">Name (A to Z)</option>
+              <option value="name-desc">Name (Z to A)</option>
+            </Dropdown>
+          </div>
+          <button type="button" className="clear-filters" onClick={clearFilters}>Clear filters</button>
         </div>
 
       </header>

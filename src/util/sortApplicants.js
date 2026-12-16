@@ -1,8 +1,19 @@
+const getSortableName = applicant => [applicant.Surname, applicant['Other Names']]
+  .map(part => String(part ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '').trim())
+  .filter(Boolean)
+  .join(' ')
+  .replace(/\s+/gu, ' ');
+
 export const sortApplicants = (applicants, sortOrder = 'newest') => {
   return [...applicants].sort((first, second) => {
     if (sortOrder === 'name-asc' || sortOrder === 'name-desc') {
-      const firstName = [first.Surname, first['Other Names']].filter(Boolean).join(' ');
-      const secondName = [second.Surname, second['Other Names']].filter(Boolean).join(' ');
+      const firstName = getSortableName(first);
+      const secondName = getSortableName(second);
+
+      if (!firstName && !secondName) return 0;
+      if (!firstName) return 1;
+      if (!secondName) return -1;
+
       const comparison = firstName.localeCompare(secondName, 'en', { sensitivity: 'base' });
 
       return sortOrder === 'name-asc' ? comparison : -comparison;

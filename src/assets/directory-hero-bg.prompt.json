@@ -1,0 +1,7 @@
+{
+  "asset": "directory-hero-bg.webp",
+  "source_asset": "directory-hero-bg.png",
+  "web_optimization": "Encoded as WebP at the original dimensions for faster loading.",
+  "mode": "Built-in image_gen tool",
+  "prompt": "Use case: ads-marketing. Asset type: a wide photographic background for an existing professional talent directory website. Generate ONLY the background image, no website mockup, no interface. Composition: very wide panoramic 3:1 landscape, ideally 2400 by 800. Scene: sophisticated dark midnight navy atmosphere across the left and central two thirds, with a photorealistic modern glass office building occupying only the far right lower corner, cropped dramatically, warm subdued amber office lights visible inside. Architectural facade is crisp but understated. Across the right half, elegant broad diagonal crimson red translucent architectural ribbon forms sweep from lower center toward the upper right edge, similar to an upscale corporate consulting brand banner. Preserve very dark, quiet, low detail negative space across the entire central 65 percent for centered white heading and four translucent statistic cards. Restrained cinematic evening lighting, refined and realistic materials, premium corporate editorial photography, deep navy, burgundy, crimson, subtle cool blue reflections. The center should remain dark and visually calm, no bright red behind the center heading. No words, no text, no logos, no people, no icons, no controls, no UI, no watermark."
+}

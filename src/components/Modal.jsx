@@ -1,112 +1,149 @@
+import { useEffect, useId, useRef } from 'react'
 import modalStyles from './Modal.module.css'
-import {
-    User,
-    Calendar,
-    Heart,
-    Mail,
-    Phone,
-    MapPin,
-    Building2,
-    BadgeCheck,
-    FileText,
-    MessageSquareText,
-    BookOpen,
-    GraduationCap,
-    BadgeInfo,
-    ClipboardSignature,
-    X
-} from 'lucide-react';
 
-const Backdrop = ({ onClick }) => {
-    return <div className={modalStyles.backdrop} onClick={onClick}></div>
+const Field = ({ label, value, wide = false, wideOnMobile = false, children }) => {
+    const displayValue = typeof value === 'string' ? value.trim() : value
+    return (
+        <div className={`${modalStyles.field}${wide ? ` ${modalStyles.wide}` : ''}${wideOnMobile ? ` ${modalStyles.mobileWide}` : ''}`}>
+            <dt>{label}</dt>
+            <dd className={displayValue || children ? undefined : modalStyles.missing}>
+                {children || displayValue || 'Not provided'}
+            </dd>
+        </div>
+    )
+}
+
+const Section = ({ title, children }) => (
+    <section className={modalStyles.section}>
+        <h3 className={modalStyles.sectionTitle}>{title}</h3>
+        <dl className={modalStyles.fields}>{children}</dl>
+    </section>
+)
+
+const getDocumentUrl = value => {
+    if (!value?.trim()) return null
+    try {
+        const url = new URL(value.trim())
+        return ['https:', 'http:'].includes(url.protocol) ? url.href : null
+    } catch {
+        return null
+    }
 }
 
 const Modal = ({ isOpen, onClose, modalData }) => {
-    // console.log(modalData)
+    const titleId = useId()
+    const dialogRef = useRef(null)
+    const closeRef = useRef(null)
 
+    useEffect(() => {
+        if (!isOpen) return undefined
 
+        const previousFocus = document.activeElement
+        const previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        closeRef.current?.focus()
 
-    if (!isOpen) return null
+        const handleKeyDown = event => {
+            if (event.key === 'Escape') {
+                event.preventDefault()
+                onClose()
+                return
+            }
+            if (event.key !== 'Tab') return
+
+            const focusable = Array.from(dialogRef.current?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])
+            if (!focusable.length) {
+                event.preventDefault()
+                return
+            }
+            const first = focusable[0]
+            const last = focusable[focusable.length - 1]
+            if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+                event.preventDefault()
+                last.focus()
+            } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) {
+                event.preventDefault()
+                first.focus()
+            }
+        }
+        document.addEventListener('keydown', handleKeyDown)
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown)
+            document.body.style.overflow = previousOverflow
+            if (previousFocus?.isConnected) previousFocus.focus()
+        }
+    }, [isOpen, onClose])
+
+    if (!isOpen || !modalData) return null
+
+    const name = [modalData.Surname, modalData['Other Names']].filter(Boolean).join(' ').trim() || 'Unnamed candidate'
+    const position = modalData['Position Applying for']?.trim()
+    const appliedDate = modalData.Timestamp ? new Date(modalData.Timestamp) : null
+    const formattedDate = appliedDate && !Number.isNaN(appliedDate.getTime())
+        ? appliedDate.toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
+        : null
+    const documentValue = modalData['Submit your cover letter and CV/Resume']?.trim()
+    const documentUrl = getDocumentUrl(documentValue)
+
     return (
         <>
-            <Backdrop onClick={onClose} />
-            <div className={modalStyles.modal}>
-                <button onClick={onClose} className={modalStyles.closeButton}><X size={28} /></button>
-                {/* <X onClick={onClose} /> */}
-                <div className={modalStyles.modalContent}>
-
-                    <div className={modalStyles.modalHeader}>
-                        <h5>Applicant Name</h5>
-                        <h2>{modalData.Surname} {modalData['Other Names']}</h2>
+            <div className={modalStyles.backdrop} onClick={onClose} aria-hidden="true" />
+            <div className={modalStyles.modal} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+                <header className={modalStyles.modalHeader}>
+                    <div className={modalStyles.headingContent}>
+                        <span className={modalStyles.eyebrow}>Candidate profile</span>
+                        <h2 id={titleId}>{name}</h2>
+                        {position && <p className={modalStyles.position}>{position}</p>}
+                        {formattedDate && <p className={modalStyles.date}>Applied {formattedDate}</p>}
                     </div>
-                    <div className={modalStyles.modalBody}>
-                        {modalData.Timestamp && (
-                            <section>
-                                <h4><strong>Date applied :</strong> {new Date(modalData.Timestamp).toLocaleString('en-US', {
-                                    day: 'numeric',
-                                    month: 'long',
-                                    year: 'numeric',
-                                    hour: 'numeric',
-                                    minute: '2-digit',
-                                    hour12: true
-                                })}</h4>
-                            </section>
-                        )}
-                        {/* PERSONAL INFO */}
-                        <section>
-                            <h4><User size={16} /> Personal Info</h4>
-                            <p><strong>Gender:</strong> {modalData.Gender}</p>
-                            <p><strong><Calendar size={14} /> Date of Birth:</strong> {modalData['Date of Birth']}</p>
-                            <p><strong>Age Next Birthday:</strong> {modalData['Age Next Birthday']}</p>
-                            <p><strong><Heart size={14} /> Marital Status:</strong> {modalData['Marital Status']}</p>
-                        </section>
+                    <button ref={closeRef} type="button" onClick={onClose} className={modalStyles.closeButton} aria-label="Close profile">
+                        <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="20" strokeLinecap="round" aria-hidden="true">
+                            <path d="M64 64l128 128M192 64 64 192" />
+                        </svg>
+                    </button>
+                </header>
 
-                        {/* CONTACT DETAILS */}
-                        <section>
-                            <h4><MapPin size={16} /> Contact Info</h4>
-                            <p><strong>Residential Address:</strong> {modalData['Residential Address']}</p>
-                            <p><strong><Mail size={14} /> Email:</strong> {modalData['Email Address'] || modalData['Email Address_1']}</p>
-                            <p><strong><Phone size={14} /> Phone:</strong> {modalData['Phone number']}</p>
-                            {modalData['WhatsApp Number (if different)'] && (
-                                <p><strong>WhatsApp:</strong> {modalData['WhatsApp Number (if different)']}</p>
-                            )}
-                        </section>
+                <div className={modalStyles.modalBody}>
+                    <Section title="Personal information">
+                        <Field label="Gender" value={modalData.Gender} />
+                        <Field label="Date of birth" value={modalData['Date of Birth']} />
+                        <Field label="Age next birthday" value={modalData['Age Next Birthday']} />
+                        <Field label="Marital status" value={modalData['Marital Status']} />
+                    </Section>
 
-                        {/* EMPLOYMENT INFO */}
-                        <section>
-                            <h4><Building2 size={16} /> Employment</h4>
-                            <p><strong>Currently Employed:</strong> {modalData['Are you currently Employed? ']}</p>
-                            <p><strong>Department Applied:</strong> {modalData['\t']}</p>
-                            <p><strong>Previous Company:</strong> {modalData['If yes above, state name of company'] || 'N/A'}</p>
-                            <p><strong>Position:</strong> {modalData["If yes above, what's your current position?"] || 'N/A'}</p>
-                            <p><strong>Salary:</strong> {modalData["If yes above, what's your current salary?"] || 'N/A'}</p>
-                            <p><strong>Notice Period:</strong> {modalData['Job Cessation Notice Period Needed'] || 'N/A'}</p>
-                            <p><strong>Minimum Salary Expectation:</strong> {modalData['Minimum Salary Expectation If Considered']}</p>
-                            <p><strong>Okay with lower salary?</strong> {modalData['Should we contact you if the proposed salary is lower than your expected minimum figures?']}</p>
-                        </section>
+                    <Section title="Contact information">
+                        <Field label="Email" value={modalData['Email Address'] || modalData['Email Address_1']} wideOnMobile />
+                        <Field label="Phone" value={modalData['Phone number']} />
+                        <Field label="Residential address" value={modalData['Residential Address']} wide />
+                        {modalData['WhatsApp Number (if different)']?.trim() && <Field label="WhatsApp" value={modalData['WhatsApp Number (if different)']} />}
+                    </Section>
 
-                        {/* EDUCATION & CERTIFICATIONS */}
-                        <section>
-                            <h4><GraduationCap size={16} /> Education & Certifications</h4>
-                            <p><strong>Highest Qualification:</strong> {modalData['Highest Educational Qualification']}</p>
-                            <p><strong>NYSC Status:</strong> {modalData['NYSC Certification Status']}</p>
-                            <p><strong>Post-NYSC Experience (years):</strong> {modalData['How many years post NYSC experience do you have?']}</p>
-                            {modalData['If you have any other certifications or qualifications, please specify'] && (
-                                <p><strong>Other Certifications:</strong> {modalData['If you have any other certifications or qualifications, please specify']}</p>
-                            )}
-                        </section>
+                    <Section title="Employment">
+                        <Field label="Currently employed" value={modalData['Are you currently Employed? ']} />
+                        <Field label="Department applied" value={modalData['\t']} />
+                        <Field label="Previous company" value={modalData['If yes above, state name of company']} />
+                        <Field label="Current position" value={modalData["If yes above, what's your current position?"]} />
+                        <Field label="Current salary" value={modalData["If yes above, what's your current salary?"]} />
+                        <Field label="Notice period" value={modalData['Job Cessation Notice Period Needed']} />
+                        <Field label="Minimum salary expectation" value={modalData['Minimum Salary Expectation If Considered']} />
+                        <Field label="Open to a lower salary" value={modalData['Should we contact you if the proposed salary is lower than your expected minimum figures?']} />
+                    </Section>
 
-                        {/* APPLICATION */}
-                        <section>
-                            <h4><ClipboardSignature size={16} /> Application</h4>
-                            <p><strong>Social Media Followed:</strong> {modalData['Which of our social media handles are you following?']}</p>
-                            <p><strong><MessageSquareText size={14} /> Interest in Position:</strong></p>
-                            <p>{modalData['Briefly describe, in 100 words or fewer, why you are interested in this position. ']}</p>
-                            <p><strong><FileText size={14} /> CV / Cover Letter:</strong> <a href={modalData['Submit your cover letter and CV/Resume']} target="_blank" rel="noopener noreferrer">View Document</a></p>
-                            <p><strong>Consent to Background Check:</strong> {modalData['If successful with the application process, MCC will conduct a background check on the contents of this form, do you have any objection to this?']}</p>
-                        </section>
-                    </div>
+                    <Section title="Education and certifications">
+                        <Field label="Highest qualification" value={modalData['Highest Educational Qualification']} />
+                        <Field label="NYSC status" value={modalData['NYSC Certification Status']} />
+                        <Field label="Post NYSC experience" value={modalData['How many years post NYSC experience do you have?']} />
+                        {modalData['If you have any other certifications or qualifications, please specify']?.trim() && <Field label="Other certifications" value={modalData['If you have any other certifications or qualifications, please specify']} wide />}
+                    </Section>
 
+                    <Section title="Application">
+                        <Field label="Social media followed" value={modalData['Which of our social media handles are you following?']} />
+                        <Field label="Objection to background check" value={modalData['If successful with the application process, MCC will conduct a background check on the contents of this form, do you have any objection to this?']} />
+                        <Field label="Interest in position" value={modalData['Briefly describe, in 100 words or fewer, why you are interested in this position. ']} wide />
+                        <Field label="CV and cover letter" value={documentUrl ? null : documentValue} wide>
+                            {documentUrl && <a className={modalStyles.documentLink} href={documentUrl} target="_blank" rel="noopener noreferrer">View document <span aria-hidden="true">↗</span></a>}
+                        </Field>
+                    </Section>
                 </div>
             </div>
         </>
@@ -114,67 +151,3 @@ const Modal = ({ isOpen, onClose, modalData }) => {
 }
 
 export default Modal
-
-// <div className={modalStyles.modal}>
-//     <div className={modalStyles.modalHeader}>
-//         <h5>Applicant Name</h5>
-//         <h2>{modalData.Surname} {modalData['Other Names']}</h2>
-//     </div>
-
-//     <div className={modalStyles.modalBody}>
-//         {/* PERSONAL INFO */}
-//         <section>
-//             <h4>Personal Info</h4>
-//             <p><strong>Gender:</strong> {modalData.Gender}</p>
-//             <p><strong>Date of Birth:</strong> {modalData['Date of Birth']}</p>
-//             <p><strong>Age Next Birthday:</strong> {modalData['Age Next Birthday']}</p>
-//             <p><strong>Marital Status:</strong> {modalData['Marital Status']}</p>
-//         </section>
-
-//         {/* CONTACT DETAILS */}
-//         <section>
-//             <h4>Contact Info</h4>
-//             <p><strong>Residential Address:</strong> {modalData['Residential Address']}</p>
-//             <p><strong>Email:</strong> {modalData['Email Address'] || modalData['Email Address_1']}</p>
-//             <p><strong>Phone:</strong> {modalData['Phone number']}</p>
-//             {modalData['WhatsApp Number (if different)'] && (
-//                 <p><strong>WhatsApp:</strong> {modalData['WhatsApp Number (if different)']}</p>
-//             )}
-//         </section>
-
-//         {/* EMPLOYMENT INFO */}
-//         <section>
-//             <h4>Employment</h4>
-//             <p><strong>Currently Employed:</strong> {modalData['Are you currently Employed? ']}</p>
-//             <p><strong>Department Applied:</strong> {modalData['\t']}</p>
-//             <p><strong>Previous Company:</strong> {modalData['If yes above, state name of company'] || 'N/A'}</p>
-//             <p><strong>Position:</strong> {modalData["If yes above, what's your current position?"] || 'N/A'}</p>
-//             <p><strong>Salary:</strong> {modalData["If yes above, what's your current salary?"] || 'N/A'}</p>
-//             <p><strong>Notice Period:</strong> {modalData['Job Cessation Notice Period Needed'] || 'N/A'}</p>
-//             <p><strong>Minimum Salary Expectation:</strong> {modalData['Minimum Salary Expectation If Considered']}</p>
-//             <p><strong>Okay with lower salary?</strong> {modalData['Should we contact you if the proposed salary is lower than your expected minimum figures?']}</p>
-//         </section>
-
-//         {/* EDUCATION & CERTIFICATIONS */}
-//         <section>
-//             <h4>Education & Certifications</h4>
-//             <p><strong>Highest Qualification:</strong> {modalData['  Highest Educational Qualification  ']}</p>
-//             <p><strong>NYSC Status:</strong> {modalData['NYSC Certification Status']}</p>
-//             <p><strong>Post-NYSC Experience (years):</strong> {modalData['How many years post NYSC experience do you have?']}</p>
-//             {modalData['If you have any other certifications or qualifications, please specify'] && (
-//                 <p><strong>Other Certifications:</strong> {modalData['If you have any other certifications or qualifications, please specify']}</p>
-//             )}
-//         </section>
-
-//         {/* APPLICATION */}
-//         <section>
-//             <h4>Application</h4>
-//             <p><strong>Social Media Followed:</strong> {modalData['Which of our social media handles are you following?']}</p>
-//             <p><strong>Interest in Position:</strong></p>
-//             <p>{modalData['Briefly describe, in 100 words or fewer, why you are interested in this position. ']}</p>
-//             <p><strong>CV / Cover Letter:</strong> <a href={modalData['Submit your cover letter and CV/Resume']} target="_blank" rel="noopener noreferrer">View Document</a></p>
-//             <p><strong>Consent to Background Check:</strong> {modalData['If successful with the application process, MCC will conduct a background check on the contents of this form, do you have any objection to this?']}</p>
-//         </section>
-//     </div>
-
-// </div>

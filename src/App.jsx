@@ -318,9 +318,7 @@ function App() {
 
       <div className='user-list'>
         {displayedData.map((person, index) => (
-          <div key={index} onClick={() => handleCardClick(person)}>
-            <UserCard userData={person} />
-          </div>
+          <UserCard key={index} userData={person} onSelect={() => handleCardClick(person)} />
         ))}
       </div>
       <Modal modalData={selectedUser} isOpen={modalOpen} onClose={() => setModalOpen(false)} />

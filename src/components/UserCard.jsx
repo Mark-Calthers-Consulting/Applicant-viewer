@@ -1,50 +1,41 @@
 import cardStyles from './UserCard.module.css'
-import { User, Briefcase, Calendar } from 'lucide-react';
 
-const UserCard = ({ userData }) => {
+const UserCard = ({ userData, onSelect }) => {
+    const nameParts = [userData.Surname, userData['Other Names']]
+        .map(part => (part || '').trim())
+        .filter(Boolean)
+    const name = nameParts.join(' ') || 'Unnamed candidate'
+    const appliedDate = userData.Timestamp ? new Date(userData.Timestamp) : null
+    const formattedDate = appliedDate && !Number.isNaN(appliedDate.getTime())
+        ? appliedDate.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+        : null
+    const position = userData['Position Applying for']?.trim() || 'Position not specified'
+    const gender = userData.Gender?.trim()
+
     return (
-        <div className={cardStyles.card}>
-            <div className={cardStyles.header}>
-                <div className={cardStyles.avatar}>
-                    <User size={28} />
-                </div>
-                <div className={cardStyles.nameSection}>
-                    <span className={cardStyles.label}>Candidate</span>
-                    <h2 className={cardStyles.name}>{userData?.Surname} {userData['Other Names']}</h2>
-                </div>
+        <article className={cardStyles.card}>
+            <div className={cardStyles.identity}>
+                <h2 className={cardStyles.name}>{name}</h2>
+                {formattedDate && <p className={cardStyles.date}>Applied {formattedDate}</p>}
+                <span className={cardStyles.label}>Applied for</span>
+                <p className={cardStyles.position}>{position}</p>
             </div>
 
-            <div className={cardStyles.content}>
-                <div className={cardStyles.infoRow}>
-                    <div className={cardStyles.iconWrapper}>
-                        <Briefcase size={18} />
-                    </div>
-                    <div className={cardStyles.infoContent}>
-                        <span className={cardStyles.infoLabel}>Position</span>
-                        <p className={cardStyles.infoValue}>{userData['Position Applying for']}</p>
-                    </div>
-                </div>
-
-                <div className={cardStyles.metaRow}>
-                    <div className={cardStyles.metaItem}>
-                        <span className={cardStyles.metaLabel}>Gender</span>
-                        <span className={cardStyles.metaValue}>{userData?.Gender}</span>
-                    </div>
-                    <div className={cardStyles.metaItem}>
-                        <Calendar size={14} />
-                        <span className={cardStyles.dateText}>
-                            {new Date(userData.Timestamp).toLocaleString('en-US', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                            })}
-                        </span>
-                    </div>
-                </div>
+            <div className={cardStyles.footer}>
+                {gender && <span className={cardStyles.gender}>{gender}</span>}
+                <button
+                    className={cardStyles.viewButton}
+                    type="button"
+                    onClick={onSelect}
+                    aria-label={`View profile for ${name}`}
+                >
+                    <span>View profile</span>
+                    <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M48 128h160M144 64l64 64-64 64" />
+                    </svg>
+                </button>
             </div>
-
-            <button className={cardStyles.viewButton}>View Details</button>
-        </div>
+        </article>
     )
 }
 

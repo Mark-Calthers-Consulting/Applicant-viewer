@@ -11,6 +11,7 @@ import { getAgeFromDOB } from './util/helpers';
 import { sortApplicants } from './util/sortApplicants';
 import { getDirectoryMetrics } from './util/getDirectoryMetrics';
 import { matchesQualification } from './util/applicantFields';
+import { getPositionOptions, matchesPosition } from './util/positions';
 
 function App() {
   const [searchValue, setSearchValue] = useState('')
@@ -38,6 +39,7 @@ function App() {
 
   const sortedData = useMemo(() => sortApplicants(filteredData, sortOrder), [filteredData, sortOrder])
   const metrics = useMemo(() => getDirectoryMetrics(originalData), [originalData])
+  const positionOptions = useMemo(() => getPositionOptions(originalData), [originalData])
   const displayedData = sortedData.slice(((page - 1) * numberperpage), (page * numberperpage))
 
   const fetchData = async () => {
@@ -109,7 +111,7 @@ function App() {
 
       return (
         (!updatedFilters.gender || app['Gender'] === updatedFilters.gender) &&
-        (!updatedFilters.position || app['Position Applying for'] === updatedFilters.position) &&
+        matchesPosition(app['Position Applying for'], updatedFilters.position) &&
         ageMatch &&
         (!updatedFilters.maritalStatus || app['Marital Status'] === updatedFilters.maritalStatus) &&
         matchesQualification(app['Highest Educational Qualification'], updatedFilters.highestQualification) &&
@@ -191,29 +193,9 @@ function App() {
               <div className="">
                 <Dropdown label="Position" name="position" id="position" value={filters.position} onChange={handleFilterChange}>
                   <option value="">Any position</option>
-                  <option value="Business Developer (NBC)">Business Developer (NBC)</option>
-                  <option value="Canvasser (NBC)">Canvasser (NBC)</option>
-                  <option value="Merchandiser (NBC)">Merchandiser (NBC)</option>
-                  <option value="HR & Office Admin Lagos (MCC)">HR & Office Admin Lagos (MCC)</option>
-                  <option value="Accountant (MCC)">Accountant (MCC)</option>
-                  <option value="Business and Customer Success Executive (MCC)">
-                    Business and Customer Success Executive (MCC)
-                  </option>
-                  <option value="Customer Experience Officer (MCC)">Customer Experience Officer (MCC)</option>
-                  <option value="HR & Office Admin Abuja (MCC)">HR & Office Admin Abuja (MCC)</option>
-                  <option value="Sales Supervisor (NB)">Sales Supervisor (NB)</option>
-                  <option value="Learning and Development Coordinator (MCC)">Learning and Development Coordinator (MCC)</option>
-
-                  <option value="Sales Partner(Wema Bank)">Sales Partner(Wema Bank)</option>
-                  <option value="Tele-Sales Supervisor (NB)">Tele-Sales Supervisor (NB)</option>
-                  <option value="Social Media & Content Executive">Social Media & Content Executive</option>
-                  <option value="IT Support Officer">IT Support Officer</option>
-
-                  <option value="Graduate Trainees">Graduate Trainees</option>
-                  <option value="Office Assistants">Office Assistants</option>
-                  <option value="Business Development Executive (MCC)">Business Development Executive (MCC)</option>
-                  <option value="Motorised Sales Representative">Motorised Sales Representative</option>
-
+                  {positionOptions.map(position => (
+                    <option key={position} value={position}>{position}</option>
+                  ))}
                 </Dropdown>
               </div>
 

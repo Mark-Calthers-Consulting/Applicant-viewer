@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import modalStyles from './Modal.module.css'
-import { getApplicantField, getBackgroundCheckField } from '../util/applicantFields'
+import { getApplicantField, getBackgroundCheckField, getBackgroundCheckTone } from '../util/applicantFields'
 
 const Field = ({ label, value, wide = false, wideOnMobile = false, children }) => {
     const displayValue = typeof value === 'string' ? value.trim() : value
@@ -79,6 +79,7 @@ const Modal = ({ isOpen, onClose, modalData }) => {
 
     const field = (...headers) => getApplicantField(modalData, ...headers)
     const backgroundCheck = getBackgroundCheckField(modalData)
+    const backgroundCheckTone = getBackgroundCheckTone(backgroundCheck)
     const name = [modalData.Surname, modalData['Other Names']].filter(Boolean).join(' ').trim() || 'Unnamed candidate'
     const position = modalData['Position Applying for']?.trim()
     const appliedDate = modalData.Timestamp ? new Date(modalData.Timestamp) : null
@@ -143,7 +144,14 @@ const Modal = ({ isOpen, onClose, modalData }) => {
 
                     <Section title="Application">
                         <Field label="Social media followed" value={modalData['Which of our social media handles are you following?']} />
-                        <Field label={backgroundCheck.label} value={backgroundCheck.value} />
+                        <Field label={backgroundCheck.label}>
+                            <span className={`${modalStyles.answerBadge} ${modalStyles[backgroundCheckTone]}`}>
+                                <svg viewBox="0 0 256 256" fill="none" stroke="currentColor" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d={backgroundCheckTone === 'positive' ? 'm48 136 48 48 112-112' : backgroundCheckTone === 'negative' ? 'm64 64 128 128M192 64 64 192' : 'M56 128h144'} />
+                                </svg>
+                                {String(backgroundCheck.value ?? '').trim() || 'Not provided'}
+                            </span>
+                        </Field>
                         <Field label="Interest in position" value={modalData['Briefly describe, in 100 words or fewer, why you are interested in this position. ']} wide />
                         <Field label="CV and cover letter" value={documentUrl ? null : documentValue} wide>
                             {documentUrl && <a className={modalStyles.documentLink} href={documentUrl} target="_blank" rel="noopener noreferrer">View document <span aria-hidden="true">↗</span></a>}

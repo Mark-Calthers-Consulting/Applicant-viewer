@@ -171,6 +171,43 @@
     color: #94a3b8;
 }
 
+.answerBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+
+.answerBadge svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.positive {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.negative {
+    border-color: #fecdd3;
+    background: #fff1f2;
+    color: #9f1239;
+}
+
+.neutral {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+}
+
 .documentLink {
     display: inline-flex;
     align-items: center;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Papa from 'papaparse';
-import { getApplicantField, getBackgroundCheckField, matchesQualification } from './applicantFields.js';
+import { getApplicantField, getBackgroundCheckField, getBackgroundCheckTone, matchesQualification } from './applicantFields.js';
 
 const agreementQuestion = 'If successful with the application process, MCC will conduct a background check on ALL the  information supplied in this form.\n\nBy continuing with the completion of this form, you hereby give Mark Calthers Consulting Limited the authority to conduct the Background Check and Verification of the contents of this form and any attachment/s to it.\n\nDo you have agree to this?';
 const objectionQuestion = 'If successful with the application process, MCC will conduct a background check on the contents of this form, do you have any objection to this?';
@@ -22,6 +22,21 @@ test('legacy objection questions retain their original meaning without reversing
   assert.deepEqual(getBackgroundCheckField({ [objectionQuestion]: 'No' }), {
     label: 'Objection to background check', value: 'No',
   });
+});
+
+test('background check colors follow the meaning of both current and legacy questions', () => {
+  for (const [question, answer, tone] of [
+    [agreementQuestion, 'Yes', 'positive'],
+    [agreementQuestion, 'No', 'negative'],
+    [objectionQuestion, 'Yes', 'negative'],
+    [objectionQuestion, 'No', 'positive'],
+    [agreementQuestion, '  YES ', 'positive'],
+    [agreementQuestion, '', 'neutral'],
+    [agreementQuestion, 'Pending', 'neutral'],
+  ]) {
+    assert.equal(getBackgroundCheckTone(getBackgroundCheckField({ [question]: answer })), tone);
+  }
+  assert.equal(getBackgroundCheckTone(getBackgroundCheckField({})), 'neutral');
 });
 
 test('background checks tolerate question formatting and corrected grammar', () => {

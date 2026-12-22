@@ -35,6 +35,14 @@ export function getBackgroundCheckField(applicant) {
   return { label: 'Background check agreement', value: undefined };
 }
 
+export function getBackgroundCheckTone({ label, value }) {
+  const answer = String(value ?? '').trim().toLowerCase();
+  if (!['yes', 'no'].includes(answer)) return 'neutral';
+  if (label === 'Background check agreement') return answer === 'yes' ? 'positive' : 'negative';
+  if (label === 'Objection to background check') return answer === 'no' ? 'positive' : 'negative';
+  return 'neutral';
+}
+
 const normalizeQualification = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const qualificationGroups = [
   ['SSCE, First School Leaving Certificate', 'SSCE', 'First School Leaving Certificate'],

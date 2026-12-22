@@ -10,6 +10,7 @@ import { Search } from 'lucide-react';
 import { getAgeFromDOB } from './util/helpers';
 import { sortApplicants } from './util/sortApplicants';
 import { getDirectoryMetrics } from './util/getDirectoryMetrics';
+import { matchesQualification } from './util/applicantFields';
 
 function App() {
   const [searchValue, setSearchValue] = useState('')
@@ -111,10 +112,7 @@ function App() {
         (!updatedFilters.position || app['Position Applying for'] === updatedFilters.position) &&
         ageMatch &&
         (!updatedFilters.maritalStatus || app['Marital Status'] === updatedFilters.maritalStatus) &&
-        (!updatedFilters.highestQualification ||
-          (app['Highest Educational Qualification'] &&
-            updatedFilters.highestQualification.toLowerCase().includes(app['Highest Educational Qualification'].toLowerCase()))
-        ) &&
+        matchesQualification(app['Highest Educational Qualification'], updatedFilters.highestQualification) &&
         (!updatedFilters.yearCompletedNYSC || app['Year Completed NYSC'] == updatedFilters.yearCompletedNYSC) &&
         // (!updatedFilters.postNYSCYears || app['How many years post NYSC experience do you have?'] == updatedFilters.postNYSCYears)
         (!updatedFilters.postNYSCYears ||
@@ -257,9 +255,9 @@ function App() {
                   <option value="">Any qualification</option>
                   <option value="SSCE, First School Leaving Certificate">SSCE, First School Leaving Certificate</option>
                   <option value="Diploma, NCE, OND">Diploma, NCE, OND</option>
-                  <option value="B.Edu, BSc. B.Tech, B.A., HND, LLB">B.Edu, BSc. B.Tech, B.A., HND, LLB</option>
+                  <option value="B.Edu, BSc. B.Tech, B.A., HND, LLB">Bachelor’s degree or HND</option>
                   <option value="PGD">PGD</option>
-                  <option value="MSc., MBA, LLM">MSc., MBA, LLM</option>
+                  <option value="MSc., MBA, LLM">Master’s degree</option>
                   <option value="PHD">PHD</option>
                 </Dropdown>
               </div>

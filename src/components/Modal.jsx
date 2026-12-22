@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import modalStyles from './Modal.module.css'
+import { getApplicantField, getBackgroundCheckField } from '../util/applicantFields'
 
 const Field = ({ label, value, wide = false, wideOnMobile = false, children }) => {
     const displayValue = typeof value === 'string' ? value.trim() : value
@@ -76,6 +77,8 @@ const Modal = ({ isOpen, onClose, modalData }) => {
 
     if (!isOpen || !modalData) return null
 
+    const field = (...headers) => getApplicantField(modalData, ...headers)
+    const backgroundCheck = getBackgroundCheckField(modalData)
     const name = [modalData.Surname, modalData['Other Names']].filter(Boolean).join(' ').trim() || 'Unnamed candidate'
     const position = modalData['Position Applying for']?.trim()
     const appliedDate = modalData.Timestamp ? new Date(modalData.Timestamp) : null
@@ -112,18 +115,18 @@ const Modal = ({ isOpen, onClose, modalData }) => {
                     </Section>
 
                     <Section title="Contact information">
-                        <Field label="Email" value={modalData['Email Address'] || modalData['Email Address_1']} wideOnMobile />
+                        <Field label="Email" value={field('Email Address', 'Email Address_1')} wideOnMobile />
                         <Field label="Phone" value={modalData['Phone number']} />
                         <Field label="Residential address" value={modalData['Residential Address']} wide />
                         {modalData['WhatsApp Number (if different)']?.trim() && <Field label="WhatsApp" value={modalData['WhatsApp Number (if different)']} />}
                     </Section>
 
                     <Section title="Employment">
-                        <Field label="Currently employed" value={modalData['Are you currently Employed? ']} />
-                        <Field label="Department applied" value={modalData['\t']} />
+                        <Field label="Currently employed" value={field('Are you currently Employed?')} />
+                        <Field label="Role applied for" value={field('Role Applying for')} />
                         <Field label="Previous company" value={modalData['If yes above, state name of company']} />
-                        <Field label="Current position" value={modalData["If yes above, what's your current position?"]} />
-                        <Field label="Current salary" value={modalData["If yes above, what's your current salary?"]} />
+                        <Field label="Current position" value={field("If yes above, what's your current job title?", "If yes above, what's your current position?")} />
+                        <Field label="Current salary" value={field("If yes above, what's your current gross salary?", "If yes above, what's your current salary?")} />
                         <Field label="Notice period" value={modalData['Job Cessation Notice Period Needed']} />
                         <Field label="Minimum salary expectation" value={modalData['Minimum Salary Expectation If Considered']} />
                         <Field label="Open to a lower salary" value={modalData['Should we contact you if the proposed salary is lower than your expected minimum figures?']} />
@@ -131,14 +134,16 @@ const Modal = ({ isOpen, onClose, modalData }) => {
 
                     <Section title="Education and certifications">
                         <Field label="Highest qualification" value={modalData['Highest Educational Qualification']} />
+                        <Field label="Qualification details" value={field('Give details of the quaification.', 'Give details of the qualification.', 'Give details of the qualification')} wide />
                         <Field label="NYSC status" value={modalData['NYSC Certification Status']} />
+                        <Field label="NYSC completion" value={field('Month & Year of NYSC Completion', 'Year Completed NYSC')} />
                         <Field label="Post NYSC experience" value={modalData['How many years post NYSC experience do you have?']} />
                         {modalData['If you have any other certifications or qualifications, please specify']?.trim() && <Field label="Other certifications" value={modalData['If you have any other certifications or qualifications, please specify']} wide />}
                     </Section>
 
                     <Section title="Application">
                         <Field label="Social media followed" value={modalData['Which of our social media handles are you following?']} />
-                        <Field label="Objection to background check" value={modalData['If successful with the application process, MCC will conduct a background check on the contents of this form, do you have any objection to this?']} />
+                        <Field label={backgroundCheck.label} value={backgroundCheck.value} />
                         <Field label="Interest in position" value={modalData['Briefly describe, in 100 words or fewer, why you are interested in this position. ']} wide />
                         <Field label="CV and cover letter" value={documentUrl ? null : documentValue} wide>
                             {documentUrl && <a className={modalStyles.documentLink} href={documentUrl} target="_blank" rel="noopener noreferrer">View document <span aria-hidden="true">↗</span></a>}
